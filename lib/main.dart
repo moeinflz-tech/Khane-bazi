@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'snake_ladder.dart';
 import 'tic_tac_toe.dart';
+import 'memory_game.dart';
 
 void main() {
   runApp(const KhaneBaziApp());
@@ -37,11 +38,15 @@ class HomePage extends StatelessWidget {
 
       void openGame(BuildContext context, String title) {
     Widget page;
+  void openGame(BuildContext context, String title) {
+    Widget page;
 
     if (title == 'مار و پله') {
       page = const SnakeLadderPage();
     } else if (title == 'دوز') {
       page = const TicTacToePage();
+    } else if (title == 'بازی حافظه') {
+      page = const MemoryGamePage();
     } else {
       page = GamePlaceholder(title: title);
     }
