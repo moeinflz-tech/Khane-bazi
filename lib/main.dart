@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'snake_ladder.dart';
 
 void main() {
   runApp(const KhaneBaziApp());
@@ -33,11 +34,15 @@ class KhaneBaziApp extends StatelessWidget {
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
-  void openGame(BuildContext context, String title) {
+    void openGame(BuildContext context, String title) {
+    final Widget page = title == 'مار و پله'
+        ? const SnakeLadderPage()
+        : GamePlaceholder(title: title);
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => GamePlaceholder(title: title),
+        builder: (context) => page,
       ),
     );
   }
