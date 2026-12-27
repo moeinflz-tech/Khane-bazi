@@ -526,11 +526,19 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
             ),
             const SizedBox(height: 12),
             _buildControls(),
-            if (_winner != null) ...[
+                        if (_winner != null) ...[
               const SizedBox(height: 10),
               FilledButton.tonalIcon(
                 onPressed: () {
                   _startGame(_playerCount, _hasBot);
                 },
                 icon: const Icon(Icons.replay),
-                label: const Text('شروع دوباره'),
+                                label: const Text('شروع دوباره'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
