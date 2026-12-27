@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'snake_ladder.dart';
+import 'tic_tac_toe.dart';
 
 void main() {
   runApp(const KhaneBaziApp());
@@ -34,10 +35,16 @@ class KhaneBaziApp extends StatelessWidget {
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
-    void openGame(BuildContext context, String title) {
-    final Widget page = title == 'مار و پله'
-        ? const SnakeLadderPage()
-        : GamePlaceholder(title: title);
+      void openGame(BuildContext context, String title) {
+    Widget page;
+
+    if (title == 'مار و پله') {
+      page = const SnakeLadderPage();
+    } else if (title == 'دوز') {
+      page = const TicTacToePage();
+    } else {
+      page = GamePlaceholder(title: title);
+    }
 
     Navigator.push(
       context,
@@ -46,7 +53,6 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
