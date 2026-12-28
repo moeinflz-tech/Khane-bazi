@@ -22,7 +22,7 @@ class AppMusic {
     await _player.setReleaseMode(ReleaseMode.loop);
     await _player.setVolume(0.12);
     await _player.setAudioContext(
-      const AudioContext(
+       AudioContext(
         android: AudioContextAndroid(
           isSpeakerphoneOn: false,
           stayAwake: false,
