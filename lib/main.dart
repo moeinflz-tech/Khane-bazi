@@ -30,7 +30,7 @@ class KhaneBaziApp extends StatelessWidget {
           child: child!,
         );
       },
-      home: const HomePage(),
+      home: const ArtHomePage(),
     );
   }
 }
