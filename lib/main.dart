@@ -36,8 +36,6 @@ class KhaneBaziApp extends StatelessWidget {
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
-      void openGame(BuildContext context, String title) {
-    Widget page;
   void openGame(BuildContext context, String title) {
     Widget page;
 
