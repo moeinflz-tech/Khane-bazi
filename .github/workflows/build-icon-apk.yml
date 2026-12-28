@@ -41,9 +41,9 @@ jobs:
 
       - name: Create and install Android icons
         run: |
-          python tool/render_icon.py
+          python tool/render_custom_icon.py
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            cp "tool/icon_output/ic_launcher_${density}.png" "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
+            cp "tool/custom_icon_output/ic_launcher_${density}.png" "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
           done
 
       - name: Install packages
