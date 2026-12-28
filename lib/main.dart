@@ -3,6 +3,7 @@ import 'snake_ladder.dart';
 import 'tic_tac_toe.dart';
 import 'memory_game.dart';
 import 'ad_banner.dart';
+import 'art_home.dart';
 
 void main() {
   runApp(const KhaneBaziApp());
