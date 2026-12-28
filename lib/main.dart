@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'snake_ladder.dart';
 import 'tic_tac_toe.dart';
 import 'memory_game.dart';
+import 'ad_banner.dart';
 
 void main() {
   runApp(const KhaneBaziApp());
@@ -171,7 +172,7 @@ class HomePage extends StatelessWidget {
                 ],
               ),
             ),
-            const BottomAdBanner(),
+            const SmartAdBanner(),
           ],
         ),
       ),
