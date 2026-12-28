@@ -165,7 +165,7 @@ class _ArtHomePageState extends State<ArtHomePage> {
 
   Widget _exitButton() {
     return Positioned.fromRect(
-      rect: const Rect.fromLTWH(260, 1250, 420, 125),
+      rect: const Rect.fromLTWH(235, 1220, 470, 175),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(48),
@@ -249,7 +249,7 @@ class _ArtHomePageState extends State<ArtHomePage> {
                     top: 0,
                     left: 0,
                     right: 0,
-                    height: artHeight.clamp(0.0, height),
+                    height: height,
                     child: Image.asset(
                       'assets/images/home_screen.png',
                       fit: BoxFit.fill,
@@ -257,9 +257,8 @@ class _ArtHomePageState extends State<ArtHomePage> {
                     ),
                   ),
                   Positioned.fill(
-                    child: Transform.scale(
-                      scale: artScale,
-                      alignment: Alignment.topLeft,
+                    child: FittedBox(
+                      fit: BoxFit.fill,
                       child: SizedBox(
                         width: _designWidth,
                         height: _designHeight,
