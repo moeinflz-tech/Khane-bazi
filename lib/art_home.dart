@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'ad_banner.dart';
+import 'app_music.dart';
 import 'memory_game.dart';
 import 'snake_ladder.dart';
 import 'tic_tac_toe.dart';
@@ -31,9 +32,14 @@ class _ArtHomePageState extends State<ArtHomePage> {
   }
 
   void _toggleSound() {
+      void _toggleSound() {
+       final newValue = !_soundOn;
+
     setState(() {
-      _soundOn = !_soundOn;
+      _soundOn = newValue;
     });
+
+    AppMusic.instance.setEnabled(newValue);
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
