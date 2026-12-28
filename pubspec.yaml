@@ -20,3 +20,4 @@ flutter:
   assets:
     - assets/ads/
     - assets/images/
+    - assets/audio/
