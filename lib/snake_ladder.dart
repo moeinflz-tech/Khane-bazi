@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'snake_ladder_art.dart';
+
 class SnakeLadderPage extends StatefulWidget {
   const SnakeLadderPage({super.key});
 
@@ -62,6 +64,42 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
     return 'بازیکن ${index + 1}';
   }
 
+  String _persianNumber(int value) {
+    const english = [
+      '0',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+    ];
+
+    const persian = [
+      '۰',
+      '۱',
+      '۲',
+      '۳',
+      '۴',
+      '۵',
+      '۶',
+      '۷',
+      '۸',
+      '۹',
+    ];
+
+    String result = value.toString();
+
+    for (int i = 0; i < 10; i++) {
+      result = result.replaceAll(english[i], persian[i]);
+    }
+
+    return result;
+  }
+
   void _startGame(int count, bool hasBot) {
     setState(() {
       _gameId++;
@@ -98,7 +136,9 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
                     children: [
                       for (final count in [2, 3, 4])
                         ChoiceChip(
-                          label: Text('$count نفر'),
+                          label: Text(
+                            '${_persianNumber(count)} نفر',
+                          ),
                           selected: selectedCount == count,
                           onSelected: (_) {
                             setDialogState(() {
@@ -111,7 +151,9 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('بازی با ربات'),
-                    subtitle: const Text('بازیکن دوم ربات می‌شود'),
+                    subtitle: const Text(
+                      'بازیکن دوم ربات می‌شود',
+                    ),
                     value: selectedBot,
                     onChanged: (value) {
                       setDialogState(() {
@@ -123,7 +165,9 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                  },
                   child: const Text('انصراف'),
                 ),
                 FilledButton(
@@ -156,7 +200,9 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
     final gameId = _gameId;
     final player = _currentPlayer;
 
-    await Future.delayed(const Duration(milliseconds: 750));
+    await Future.delayed(
+      const Duration(milliseconds: 750),
+    );
 
     if (!_gameIsValid(gameId) ||
         _rolling ||
@@ -179,20 +225,28 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
     setState(() {
       _rolling = true;
       _dice = roll;
-      _message = '${_playerName(player)} تاس $roll آورد.';
+      _message =
+          '${_playerName(player)} تاس ${_persianNumber(roll)} آورد.';
     });
 
-    await Future.delayed(const Duration(milliseconds: 350));
+    await Future.delayed(
+      const Duration(milliseconds: 350),
+    );
+
     if (!_gameIsValid(gameId)) return;
 
     int destination = _positions[player] + roll;
     String result = '';
 
     if (destination > 100) {
-      result = 'عدد از خانه‌های باقی‌مانده بیشتر بود؛ مهره حرکت نکرد.';
+      result =
+          'عدد از خانه‌های باقی‌مانده بیشتر بود؛ مهره حرکت نکرد.';
     } else {
       for (int step = 0; step < roll; step++) {
-        await Future.delayed(const Duration(milliseconds: 100));
+        await Future.delayed(
+          const Duration(milliseconds: 100),
+        );
+
         if (!_gameIsValid(gameId)) return;
 
         setState(() {
@@ -203,7 +257,10 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
       final jump = _ladders[destination] ?? _snakes[destination];
 
       if (jump != null) {
-        await Future.delayed(const Duration(milliseconds: 300));
+        await Future.delayed(
+          const Duration(milliseconds: 300),
+        );
+
         if (!_gameIsValid(gameId)) return;
 
         final wasLadder = _ladders.containsKey(destination);
@@ -213,8 +270,8 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
         });
 
         result = wasLadder
-            ? 'نردبان: $destination ← $jump.'
-            : 'مار: $destination ← $jump.';
+            ? 'آفرین! مهره با نردبان بالا رفت.'
+            : 'مراقب مار باش! مهره پایین رفت.';
         destination = jump;
       }
 
@@ -232,8 +289,11 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
 
     setState(() {
       if (roll == 6) {
-        const extraTurn = 'تاس ۶ بود؛ همین بازیکن دوباره تاس می‌ریزد.';
-        _message = result.isEmpty ? extraTurn : '$result $extraTurn';
+        const extraTurn =
+            'تاس ۶ بود؛ همین بازیکن دوباره تاس می‌ریزد.';
+        _message = result.isEmpty
+            ? extraTurn
+            : '$result $extraTurn';
       } else {
         _currentPlayer = (player + 1) % _playerCount;
         final turn = 'نوبت ${_playerName(_currentPlayer)} است.';
@@ -246,53 +306,52 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
     _scheduleBot();
   }
 
-  int _cellNumber(int index) {
-    final displayRow = index ~/ 10;
-    final column = index % 10;
-    final boardRow = 9 - displayRow;
-
-    if (boardRow.isEven) {
-      return boardRow * 10 + column + 1;
-    }
-
-    return boardRow * 10 + (9 - column) + 1;
-  }
-
   Widget _buildPlayers() {
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 6,
-      runSpacing: 6,
+      spacing: 7,
+      runSpacing: 7,
       children: [
         for (int i = 0; i < _playerCount; i++)
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(
-              horizontal: 9,
-              vertical: 7,
+              horizontal: 10,
+              vertical: 8,
             ),
             decoration: BoxDecoration(
               color: i == _currentPlayer
-                  ? _colors[i].withOpacity(0.14)
+                  ? _colors[i].withOpacity(0.16)
                   : Colors.white,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(
                 color: i == _currentPlayer
                     ? _colors[i]
-                    : const Color(0xFFE3DDEA),
+                    : Colors.white,
+                width: 2,
               ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x16000000),
+                  blurRadius: 5,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 CircleAvatar(
-                  radius: 6,
+                  radius: 7,
                   backgroundColor: _colors[i],
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 6),
                 Text(
-                  '${_playerName(i)}: ${_positions[i]}',
-                  style: const TextStyle(fontSize: 12),
+                  '${_playerName(i)}: ${_persianNumber(_positions[i])}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -301,127 +360,81 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
     );
   }
 
-  Widget _buildBoard() {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: const Color(0xFF8A70C4),
-              width: 2,
-            ),
-          ),
-          child: GridView.builder(
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 10,
-            ),
-            itemCount: 100,
-            itemBuilder: (context, index) {
-              return _buildCell(_cellNumber(index), index);
-            },
-          ),
-        ),
-      ),
-    );
+  List<Offset> _pipOffsets(int value) {
+    const center = Offset(0.5, 0.5);
+    const topRight = Offset(0.70, 0.30);
+    const bottomLeft = Offset(0.30, 0.70);
+    const topLeft = Offset(0.30, 0.30);
+    const bottomRight = Offset(0.70, 0.70);
+    const middleRight = Offset(0.70, 0.50);
+    const middleLeft = Offset(0.30, 0.50);
+
+    switch (value) {
+      case 1:
+        return [center];
+      case 2:
+        return [topRight, bottomLeft];
+      case 3:
+        return [topRight, center, bottomLeft];
+      case 4:
+        return [topLeft, topRight, bottomLeft, bottomRight];
+      case 5:
+        return [
+          topLeft,
+          topRight,
+          center,
+          bottomLeft,
+          bottomRight,
+        ];
+      default:
+        return [
+          topLeft,
+          topRight,
+          middleLeft,
+          middleRight,
+          bottomLeft,
+          bottomRight,
+        ];
+    }
   }
 
-  Widget _buildCell(int number, int index) {
-    final row = index ~/ 10;
-    final column = index % 10;
-    final isLadder = _ladders.containsKey(number);
-    final jump = isLadder ? _ladders[number] : _snakes[number];
-
-    final tokens = [
-      for (int i = 0; i < _playerCount; i++)
-        if (_positions[i] == number) i,
-    ];
-
-    Color background = (row + column).isEven
-        ? const Color(0xFFFFF8E8)
-        : const Color(0xFFEDE8FA);
-
-    if (number == 100) {
-      background = const Color(0xFFFFD866);
-    }
-
+  Widget _buildDice() {
     return Container(
+      width: 66,
+      height: 66,
       decoration: BoxDecoration(
-        color: background,
-        border: Border.all(
-          color: Colors.white,
-          width: 0.6,
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: 1,
-            left: 2,
-            child: Text(
-              '$number',
-              style: TextStyle(
-                fontSize: 7,
-                color: Colors.black54,
-                fontWeight:
-                    number == 100 ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black26,
+            blurRadius: 5,
+            offset: Offset(0, 4),
           ),
-          if (jump != null)
-            Positioned(
-              bottom: 0,
-              right: 1,
-              child: Text(
-                (isLadder ? '↑' : '↓') + jump.toString(),
-                style: TextStyle(
-                  fontSize: 6,
-                  fontWeight: FontWeight.bold,
-                  color: isLadder
-                      ? Colors.green.shade700
-                      : Colors.red.shade700,
-                ),
-              ),
-            ),
-          if (tokens.isNotEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Wrap(
-                  spacing: 1,
-                  runSpacing: 1,
-                  children: [
-                    for (final player in tokens)
-                      Container(
-                        width: tokens.length == 1 ? 15 : 9,
-                        height: tokens.length == 1 ? 15 : 9,
-                        decoration: BoxDecoration(
-                          color: _colors[player],
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white,
-                            width: 1,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black26,
-                              blurRadius: 2,
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
         ],
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final size = constraints.biggest;
+
+          return Stack(
+            children: [
+              for (final point in _pipOffsets(_dice))
+                Positioned(
+                  left: point.dx * size.width - 4,
+                  top: point.dy * size.height - 4,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF183D69),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -433,42 +446,26 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: const Color(0xFFFFF6D8),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFFFFD064),
+          width: 2,
+        ),
       ),
       child: Row(
         children: [
-          Container(
-            width: 65,
-            height: 65,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEDE8FA),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'تاس',
-                  style: TextStyle(fontSize: 11),
-                ),
-                Text(
-                  '$_dice',
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF6D4CC2),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _buildDice(),
           const SizedBox(width: 12),
           Expanded(
             child: SizedBox(
-              height: 52,
+              height: 54,
               child: FilledButton.icon(
-                onPressed: canRoll ? () => _rollDice() : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF8A38),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: canRoll ? _rollDice : null,
                 icon: const Icon(Icons.casino),
                 label: Text(
                   _rolling
@@ -488,9 +485,15 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('مار و پله'),
+        title: const Text(
+          'مار و پله',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         actions: [
           IconButton(
             tooltip: 'بازی جدید',
@@ -499,44 +502,71 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(14),
-          children: [
-            _buildPlayers(),
-            const SizedBox(height: 12),
-            Text(
-              _message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildBoard(),
-            const SizedBox(height: 8),
-            const Text(
-              '↑ نردبان   •   ↓ مار   •   برای برد دقیقاً به ۱۰۰ برس',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                color: Color(0xFF716B7C),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildControls(),
-                        if (_winner != null) ...[
-              const SizedBox(height: 10),
-              FilledButton.tonalIcon(
-                onPressed: () {
-                  _startGame(_playerCount, _hasBot);
-                },
-                icon: const Icon(Icons.replay),
-                                label: const Text('شروع دوباره'),
-              ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFBDEEFF),
+              Color(0xFFE8F8E4),
+              Color(0xFFFFF1B5),
             ],
-          ],
+          ),
+        ),
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(13),
+            children: [
+              _buildPlayers(),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white70,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  _message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF174D74),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SnakeLadderArtBoard(
+                positions: List<int>.unmodifiable(_positions),
+                playerColors: _colors,
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'با نردبان بالا برو و مراقب مارها باش؛ برای برد دقیقاً به ۱۰۰ برس',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Color(0xFF315B70),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildControls(),
+              if (_winner != null) ...[
+                const SizedBox(height: 10),
+                FilledButton.tonalIcon(
+                  onPressed: () {
+                    _startGame(_playerCount, _hasBot);
+                  },
+                  icon: const Icon(Icons.replay),
+                  label: const Text('شروع دوباره'),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
