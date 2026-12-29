@@ -4,41 +4,27 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class SnakeLadderArtBoard extends StatelessWidget {
+  final List<int> positions;
+  final List<Color> playerColors;
+
   const SnakeLadderArtBoard({
     super.key,
     required this.positions,
     required this.playerColors,
   });
 
-  final List<int> positions;
-  final List<Color> playerColors;
-
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 1,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33062B62),
-              blurRadius: 16,
-              offset: Offset(0, 8),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: _BoardPainter(
-                positions: positions,
-                playerColors: playerColors,
-              ),
-              child: const SizedBox.expand(),
-            ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: CustomPaint(
+          painter: _BoardPainter(
+            positions: positions,
+            playerColors: playerColors,
           ),
+          child: const SizedBox.expand(),
         ),
       ),
     );
@@ -46,15 +32,13 @@ class SnakeLadderArtBoard extends StatelessWidget {
 }
 
 class _BoardPainter extends CustomPainter {
-  _BoardPainter({
-    required this.positions,
-    required this.playerColors,
-  });
-
   final List<int> positions;
   final List<Color> playerColors;
 
-  static const Map<int, int> ladders = {
+  late Rect _boardRect;
+  late double _cell;
+
+  static const Map<int, int> _ladders = {
     1: 38,
     4: 14,
     9: 31,
@@ -66,7 +50,7 @@ class _BoardPainter extends CustomPainter {
     80: 100,
   };
 
-  static const Map<int, int> snakes = {
+  static const Map<int, int> _snakes = {
     16: 6,
     47: 26,
     49: 11,
@@ -79,178 +63,217 @@ class _BoardPainter extends CustomPainter {
     98: 78,
   };
 
-  static const List<Color> cellColors = [
-    Color(0xFFFFD84D),
-    Color(0xFF66D4ED),
-    Color(0xFFF48FBF),
-    Color(0xFFB4DC4B),
-  ];
-
-  static const List<Color> snakeColors = [
-    Color(0xFF68C94F),
-    Color(0xFFF06FA8),
-    Color(0xFFFFCB3D),
-    Color(0xFF42C7B5),
-  ];
-
-  late Rect grid;
-  late double cell;
+  _BoardPainter({
+    required this.positions,
+    required this.playerColors,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.width <= 0 || size.height <= 0) return;
+    if (size.isEmpty) return;
 
-    final frame = Rect.fromLTWH(
-      2,
-      2,
-      size.width - 4,
-      size.height - 4,
+    final outerRect = Offset.zero & size;
+    final outerRadius = Radius.circular(
+      size.shortestSide * 0.04,
+    );
+    final outerRRect = RRect.fromRectAndRadius(
+      outerRect,
+      outerRadius,
     );
 
-    final roundedFrame = RRect.fromRectAndRadius(
-      frame,
-      const Radius.circular(22),
-    );
+    final framePaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: const [
+          Color(0xFF43B7E8),
+          Color(0xFF237FB8),
+          Color(0xFF155386),
+        ],
+      ).createShader(outerRect);
 
-    canvas.drawShadow(
-      Path()..addRRect(roundedFrame),
-      Colors.black38,
-      7,
-      false,
-    );
+    canvas.drawRRect(outerRRect, framePaint);
 
     canvas.drawRRect(
-      roundedFrame,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            Color(0xFF1765B5),
-            Color(0xFF073783),
-          ],
-        ).createShader(frame),
-    );
-
-    canvas.drawRRect(
-      roundedFrame,
+      outerRRect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = const Color(0xFF71C9F2),
+        ..strokeWidth = size.shortestSide * 0.012
+        ..color = const Color(0xFF124A78),
     );
 
-    final padding = size.width * 0.028;
+    final boardSide = math.min(size.width, size.height) * 0.90;
 
-    grid = Rect.fromLTWH(
-      frame.left + padding,
-      frame.top + padding,
-      frame.width - padding * 2,
-      frame.height - padding * 2,
+    _boardRect = Rect.fromLTWH(
+      (size.width - boardSide) / 2,
+      (size.height - boardSide) / 2,
+      boardSide,
+      boardSide,
+    );
+    _cell = boardSide / 10;
+
+    final boardRRect = RRect.fromRectAndRadius(
+      _boardRect,
+      Radius.circular(_cell * 0.24),
     );
 
-    cell = grid.width / 10;
+    canvas.save();
+    canvas.clipRRect(boardRRect);
+
+    canvas.drawRect(
+      _boardRect,
+      Paint()..color = const Color(0xFFFFF9E9),
+    );
 
     _drawCells(canvas);
-    _drawStar(
-      canvas,
-      _center(100) + Offset(cell * 0.08, cell * 0.12),
-      cell * 0.28,
+    _drawFinishStar(canvas);
+    _drawLadders(canvas);
+    _drawSnakes(canvas);
+    _drawNumbers(canvas);
+
+    canvas.restore();
+
+    canvas.drawRRect(
+      boardRRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _cell * 0.075
+        ..color = const Color(0xFFBEEFFF),
     );
 
-    for (final ladder in ladders.entries) {
-      _drawLadder(canvas, ladder.key, ladder.value);
-    }
-
-    int snakeIndex = 0;
-
-    for (final snake in snakes.entries) {
-      _drawSnake(
-        canvas,
-        snake.key,
-        snake.value,
-        snakeIndex,
-      );
-      snakeIndex++;
-    }
-
-    _drawNumbers(canvas);
     _drawTokens(canvas);
   }
 
-  Offset _center(int number) {
-    final index = number - 1;
-    final rowFromBottom = index ~/ 10;
-    final offset = index % 10;
-
-    final column = rowFromBottom.isEven
-        ? offset
-        : 9 - offset;
-
-    return Offset(
-      grid.left + (column + 0.5) * cell,
-      grid.bottom - (rowFromBottom + 0.5) * cell,
-    );
-  }
-
-  Rect _rect(int number) {
-    return Rect.fromCenter(
-      center: _center(number),
-      width: cell,
-      height: cell,
-    );
-  }
-
   void _drawCells(Canvas canvas) {
-    for (int number = 1; number <= 100; number++) {
-      final row = (number - 1) ~/ 10;
-      final rect = _rect(number).deflate(cell * 0.045);
+    const palette = <Color>[
+      Color(0xFFFFF3A6),
+      Color(0xFFFFC9B8),
+      Color(0xFFC8EEFB),
+      Color(0xFFD8F2BB),
+      Color(0xFFE3D2FA),
+      Color(0xFFFFDFEA),
+    ];
 
-      var color = cellColors[(number + row * 2) % 4];
+    for (int row = 0; row < 10; row++) {
+      for (int column = 0; column < 10; column++) {
+        final rawRect = Rect.fromLTWH(
+          _boardRect.left + column * _cell,
+          _boardRect.top + row * _cell,
+          _cell,
+          _cell,
+        );
 
-      if (number == 100) {
-        color = const Color(0xFFFFC928);
+        final cellRect = rawRect.deflate(_cell * 0.035);
+        final cellRRect = RRect.fromRectAndRadius(
+          cellRect,
+          Radius.circular(_cell * 0.11),
+        );
+
+        canvas.drawRRect(
+          cellRRect,
+          Paint()
+            ..color = palette[(row * 3 + column) % palette.length],
+        );
+
+        canvas.drawRRect(
+          cellRRect,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = _cell * 0.018
+            ..color = const Color(0x88FFFFFF),
+        );
+
+        canvas.drawLine(
+          Offset(
+            cellRect.left + _cell * 0.10,
+            cellRect.top + _cell * 0.08,
+          ),
+          Offset(
+            cellRect.right - _cell * 0.10,
+            cellRect.top + _cell * 0.08,
+          ),
+          Paint()
+            ..strokeWidth = _cell * 0.025
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0x66FFFFFF),
+        );
       }
-
-      final roundedCell = RRect.fromRectAndRadius(
-        rect,
-        Radius.circular(cell * 0.16),
-      );
-
-      canvas.drawRRect(
-        roundedCell.shift(Offset(0, cell * 0.035)),
-        Paint()..color = Colors.black26,
-      );
-
-      canvas.drawRRect(
-        roundedCell,
-        Paint()..color = color,
-      );
-
-      canvas.drawRRect(
-        roundedCell,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = math.max(0.7, cell * 0.025)
-          ..color = Colors.white60,
-      );
     }
   }
 
-  void _drawStar(
-    Canvas canvas,
+  int _squareAt(int row, int column) {
+    final rowFromBottom = 9 - row;
+
+    if (rowFromBottom.isEven) {
+      return rowFromBottom * 10 + column + 1;
+    }
+
+    return rowFromBottom * 10 + (9 - column) + 1;
+  }
+
+  Offset _pointForSquare(int square) {
+    if (square <= 0) {
+      return Offset(
+        _boardRect.left + _cell * 0.50,
+        _boardRect.bottom + _cell * 0.05,
+      );
+    }
+
+    final value = square > 100 ? 100 : square;
+    final index = value - 1;
+    final rowFromBottom = index ~/ 10;
+    final indexInRow = index % 10;
+
+    final column = rowFromBottom.isEven
+        ? indexInRow
+        : 9 - indexInRow;
+    final visualRow = 9 - rowFromBottom;
+
+    return Offset(
+      _boardRect.left + (column + 0.5) * _cell,
+      _boardRect.top + (visualRow + 0.5) * _cell,
+    );
+  }
+
+  void _drawFinishStar(Canvas canvas) {
+    final center = _pointForSquare(100).translate(
+      0,
+      _cell * 0.08,
+    );
+
+    final star = _starPath(
+      center,
+      _cell * 0.28,
+      _cell * 0.13,
+    );
+
+    canvas.drawPath(
+      star,
+      Paint()..color = const Color(0xFFFFC928),
+    );
+
+    canvas.drawPath(
+      star,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _cell * 0.035
+        ..color = const Color(0xFFE58B22),
+    );
+  }
+
+  Path _starPath(
     Offset center,
-    double radius,
+    double outerRadius,
+    double innerRadius,
   ) {
     final path = Path();
 
     for (int i = 0; i < 10; i++) {
+      final radius = i.isEven ? outerRadius : innerRadius;
       final angle = -math.pi / 2 + i * math.pi / 5;
-      final currentRadius = i.isEven ? radius : radius * 0.45;
-
       final point = Offset(
-        center.dx + math.cos(angle) * currentRadius,
-        center.dy + math.sin(angle) * currentRadius,
+        center.dx + math.cos(angle) * radius,
+        center.dy + math.sin(angle) * radius,
       );
 
       if (i == 0) {
@@ -261,208 +284,274 @@ class _BoardPainter extends CustomPainter {
     }
 
     path.close();
-
-    canvas.drawPath(
-      path,
-      Paint()..color = const Color(0xFFFFF3A1),
-    );
+    return path;
   }
 
-  void _drawLadder(Canvas canvas, int from, int to) {
-    final start = _center(from);
-    final end = _center(to);
-    final vector = end - start;
-    final distance = vector.distance;
+  void _drawLadders(Canvas canvas) {
+    for (final entry in _ladders.entries) {
+      final start = _pointForSquare(entry.key);
+      final end = _pointForSquare(entry.value);
+      final delta = end - start;
+      final distance = delta.distance;
 
-    if (distance == 0) return;
+      if (distance < 0.001) continue;
 
-    final direction = vector / distance;
-    final normal = Offset(-direction.dy, direction.dx);
-    final halfWidth = cell * 0.17;
+      final direction = delta / distance;
+      final normal = Offset(-direction.dy, direction.dx);
+      final railDistance = _cell * 0.13;
 
-    final darkWood = Paint()
-      ..color = const Color(0xFF75401F)
-      ..strokeWidth = cell * 0.11
-      ..strokeCap = StrokeCap.round;
-
-    final lightWood = Paint()
-      ..color = const Color(0xFFE1A04B)
-      ..strokeWidth = cell * 0.065
-      ..strokeCap = StrokeCap.round;
-
-    for (final side in [-1.0, 1.0]) {
-      final offset = normal * (halfWidth * side);
-      final a = start + offset;
-      final b = end + offset;
-
-      canvas.drawLine(
-        a + const Offset(1, 2),
-        b + const Offset(1, 2),
-        Paint()
-          ..color = Colors.black38
-          ..strokeWidth = cell * 0.12
-          ..strokeCap = StrokeCap.round,
+      final rungCount = math.max(
+        3,
+        math.min(
+          12,
+          (distance / (_cell * 0.48)).floor(),
+        ),
       );
 
-      canvas.drawLine(a, b, darkWood);
-      canvas.drawLine(a, b, lightWood);
-    }
+      for (int i = 1; i <= rungCount; i++) {
+        final t = i / (rungCount + 1);
+        final center = Offset.lerp(start, end, t)!;
 
-    final rungCount = math.max(
-      3,
-      (distance / (cell * 0.62)).floor(),
-    );
+        _drawWoodLine(
+          canvas,
+          center - normal * railDistance,
+          center + normal * railDistance,
+          _cell * 0.085,
+        );
+      }
 
-    for (int i = 0; i <= rungCount; i++) {
-      final center = Offset.lerp(
-        start,
-        end,
-        i / rungCount,
-      )!;
+      _drawWoodLine(
+        canvas,
+        start - normal * railDistance,
+        end - normal * railDistance,
+        _cell * 0.11,
+      );
 
-      final a = center + normal * (halfWidth * 0.92);
-      final b = center - normal * (halfWidth * 0.92);
-
-      canvas.drawLine(a, b, darkWood);
-      canvas.drawLine(a, b, lightWood);
+      _drawWoodLine(
+        canvas,
+        start + normal * railDistance,
+        end + normal * railDistance,
+        _cell * 0.11,
+      );
     }
   }
 
-  void _drawSnake(
+  void _drawWoodLine(
     Canvas canvas,
-    int from,
-    int to,
-    int index,
+    Offset start,
+    Offset end,
+    double width,
   ) {
-    final start = _center(from);
-    final end = _center(to);
-    final vector = end - start;
-    final distance = vector.distance;
-
-    if (distance == 0) return;
-
-    final normal = Offset(
-      -vector.dy / distance,
-      vector.dx / distance,
+    canvas.drawLine(
+      start,
+      end,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width
+        ..color = const Color(0xFF795034),
     );
 
-    final bend = math.min(
-          distance * 0.24,
-          cell * 1.35,
-        ) *
-        (index.isEven ? 1.0 : -1.0);
+    canvas.drawLine(
+      start,
+      end,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width * 0.55
+        ..color = const Color(0xFFE0AA62),
+    );
+  }
 
-    final control1 = Offset.lerp(start, end, 0.30)! +
-        normal * bend;
+  void _drawSnakes(Canvas canvas) {
+    const bodyColors = <Color>[
+      Color(0xFF43A65B),
+      Color(0xFF24A69A),
+      Color(0xFF8A64C5),
+      Color(0xFFE16A55),
+      Color(0xFF5A9E45),
+    ];
 
-    final control2 = Offset.lerp(start, end, 0.68)! -
-        normal * (bend * 0.65);
+    final entries = _snakes.entries.toList(growable: false);
 
-    final path = Path()
-      ..moveTo(start.dx, start.dy)
-      ..cubicTo(
-        control1.dx,
-        control1.dy,
-        control2.dx,
-        control2.dy,
-        end.dx,
-        end.dy,
+    for (int i = 0; i < entries.length; i++) {
+      final entry = entries[i];
+      final head = _pointForSquare(entry.key);
+      final tail = _pointForSquare(entry.value);
+      final delta = tail - head;
+      final distance = delta.distance;
+
+      if (distance < 0.001) continue;
+
+      final normal = Offset(
+        -delta.dy / distance,
+        delta.dx / distance,
       );
 
-    final color = snakeColors[index % snakeColors.length];
+      final bendDirection = i.isEven ? 1.0 : -1.0;
+      final bend = math.min(
+            _cell * 0.75,
+            math.max(_cell * 0.28, distance * 0.16),
+          ) *
+          bendDirection;
 
-    final darkColor = Color.lerp(
-      color,
-      Colors.black,
-      0.42,
-    )!;
+      final control1 =
+          head + delta * 0.30 + normal * bend;
+      final control2 =
+          head + delta * 0.70 - normal * bend;
 
-    canvas.drawPath(
-      path.shift(Offset(1, cell * 0.05)),
-      Paint()
-        ..color = Colors.black38
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = cell * 0.34
-        ..strokeCap = StrokeCap.round,
-    );
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = darkColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = cell * 0.34
-        ..strokeCap = StrokeCap.round,
-    );
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = cell * 0.26
-        ..strokeCap = StrokeCap.round,
-    );
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.white38
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = cell * 0.045
-        ..strokeCap = StrokeCap.round,
-    );
-
-    for (final metric in path.computeMetrics()) {
-      for (final fraction in [0.25, 0.45, 0.65, 0.82]) {
-        final tangent = metric.getTangentForOffset(
-          metric.length * fraction,
+      final path = Path()
+        ..moveTo(head.dx, head.dy)
+        ..cubicTo(
+          control1.dx,
+          control1.dy,
+          control2.dx,
+          control2.dy,
+          tail.dx,
+          tail.dy,
         );
 
-        if (tangent != null) {
-          canvas.drawCircle(
-            tangent.position,
-            cell * 0.065,
-            Paint()..color = darkColor.withOpacity(0.65),
-          );
-        }
+      final bodyColor = bodyColors[i % bodyColors.length];
+
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = _cell * 0.31
+          ..color = const Color(0xFF285C49),
+      );
+
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = _cell * 0.23
+          ..color = bodyColor,
+      );
+
+      canvas.drawCircle(
+        tail,
+        _cell * 0.075,
+        Paint()..color = bodyColor,
+      );
+
+      for (final t in const <double>[
+        0.20,
+        0.38,
+        0.56,
+        0.74,
+        0.88,
+      ]) {
+        final spot = _cubicPoint(
+          head,
+          control1,
+          control2,
+          tail,
+          t,
+        );
+
+        canvas.drawCircle(
+          spot,
+          _cell * 0.038,
+          Paint()..color = const Color(0xCCFFF2A6),
+        );
+      }
+
+      final headRect = Rect.fromCenter(
+        center: head,
+        width: _cell * 0.40,
+        height: _cell * 0.34,
+      );
+
+      canvas.drawOval(
+        headRect,
+        Paint()..color = const Color(0xFF285C49),
+      );
+
+      canvas.drawOval(
+        headRect.deflate(_cell * 0.035),
+        Paint()..color = bodyColor,
+      );
+
+      for (final eyeX in const <double>[-0.065, 0.065]) {
+        final eyeCenter = head +
+            Offset(
+              _cell * eyeX,
+              -_cell * 0.055,
+            );
+
+        canvas.drawCircle(
+          eyeCenter,
+          _cell * 0.052,
+          Paint()..color = Colors.white,
+        );
+
+        canvas.drawCircle(
+          eyeCenter + Offset(0, _cell * 0.008),
+          _cell * 0.025,
+          Paint()..color = const Color(0xFF17322D),
+        );
       }
     }
+  }
 
-    canvas.drawCircle(
-      start,
-      cell * 0.24,
-      Paint()..color = darkColor,
-    );
+  Offset _cubicPoint(
+    Offset point0,
+    Offset point1,
+    Offset point2,
+    Offset point3,
+    double t,
+  ) {
+    final u = 1 - t;
 
-    canvas.drawCircle(
-      start,
-      cell * 0.20,
-      Paint()..color = color,
-    );
+    return point0 * (u * u * u) +
+        point1 * (3 * u * u * t) +
+        point2 * (3 * u * t * t) +
+        point3 * (t * t * t);
+  }
 
-    for (final side in [-1.0, 1.0]) {
-      final eye = Offset(
-        start.dx + side * cell * 0.078,
-        start.dy - cell * 0.055,
-      );
+  void _drawNumbers(Canvas canvas) {
+    for (int row = 0; row < 10; row++) {
+      for (int column = 0; column < 10; column++) {
+        final square = _squareAt(row, column);
 
-      canvas.drawCircle(
-        eye,
-        cell * 0.070,
-        Paint()..color = Colors.white,
-      );
+        final textPainter = TextPainter(
+          text: TextSpan(
+            text: _persianNumber(square),
+            style: TextStyle(
+              color: const Color(0xFF244D66),
+              fontSize: square == 100
+                  ? _cell * 0.16
+                  : _cell * 0.19,
+              fontWeight: FontWeight.w800,
+              height: 1,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.center,
+        );
 
-      canvas.drawCircle(
-        eye + Offset(0, cell * 0.012),
-        cell * 0.031,
-        Paint()..color = const Color(0xFF18313A),
-      );
+        textPainter.layout(maxWidth: _cell * 0.84);
+
+        textPainter.paint(
+          canvas,
+          Offset(
+            _boardRect.left +
+                column * _cell +
+                _cell * 0.09,
+            _boardRect.top +
+                row * _cell +
+                _cell * 0.09,
+          ),
+        );
+      }
     }
   }
 
   String _persianNumber(int value) {
-    const digits = [
+    const persianDigits = <String>[
       '۰',
       '۱',
       '۲',
@@ -475,135 +564,181 @@ class _BoardPainter extends CustomPainter {
       '۹',
     ];
 
-    return value
-        .toString()
-        .split('')
-        .map((digit) => digits[int.parse(digit)])
-        .join();
-  }
+    String result = value.toString();
 
-  void _drawNumbers(Canvas canvas) {
-    for (int number = 1; number <= 100; number++) {
-      final rect = _rect(number);
-
-      final text = TextPainter(
-        text: TextSpan(
-          text: _persianNumber(number),
-          style: TextStyle(
-            color: const Color(0xFF173B65),
-            fontSize: cell * 0.25,
-            fontWeight: FontWeight.w800,
-            height: 1,
-            shadows: const [
-              Shadow(
-                color: Colors.white70,
-                blurRadius: 2,
-              ),
-            ],
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout(maxWidth: cell * 0.75);
-
-      text.paint(
-        canvas,
-        rect.topLeft +
-            Offset(
-              cell * 0.11,
-              cell * 0.09,
-            ),
+    for (int i = 0; i < 10; i++) {
+      result = result.replaceAll(
+        i.toString(),
+        persianDigits[i],
       );
     }
+
+    return result;
   }
 
   void _drawTokens(Canvas canvas) {
-    final count = math.min(
-      positions.length,
-      playerColors.length,
-    );
+    final groups = <int, List<int>>{};
 
-    for (int player = 0; player < count; player++) {
-      final position = positions[player];
+    for (int i = 0; i < positions.length; i++) {
+      int square = positions[i];
 
-      if (position < 0 || position > 100) continue;
+      if (square < 0) square = 0;
+      if (square > 100) square = 100;
 
-      final group = <int>[
-        for (int i = 0; i < positions.length; i++)
-          if (positions[i] == position) i,
-      ];
+      groups.putIfAbsent(square, () => <int>[]).add(i);
+    }
 
-      final groupIndex = group.indexOf(player);
-      final single = group.length == 1;
-      final radius = cell * (single ? 0.19 : 0.125);
+    for (final entry in groups.entries) {
+      final group = entry.value;
+      final center = _pointForSquare(entry.key);
+      final offsets = _tokenOffsets(group.length);
 
-      Offset center;
+      // Larger than before: clear on a phone screen.
+      final radius = _cell *
+          (group.length == 1 ? 0.25 : 0.23);
 
-      if (position == 0) {
-        center = _center(1) +
+      for (int i = 0; i < group.length; i++) {
+        final tokenCenter = center +
             Offset(
-              -cell * 0.20,
-              cell * 0.22,
+              offsets[i].dx * _cell,
+              offsets[i].dy * _cell,
             );
-      } else {
-        center = _center(position);
-      }
 
-      if (!single) {
-        const offsets = [
-          Offset(-0.16, -0.15),
-          Offset(0.16, 0.15),
-          Offset(0.16, -0.15),
-          Offset(-0.16, 0.15),
-        ];
-
-        final offset = offsets[groupIndex % 4];
-
-        center += Offset(
-          offset.dx * cell,
-          offset.dy * cell,
+        _drawSingleToken(
+          canvas,
+          tokenCenter,
+          radius,
+          _colorForPlayer(group[i]),
         );
       }
-
-      canvas.drawCircle(
-        center + Offset(0, radius * 0.30),
-        radius * 1.08,
-        Paint()..color = Colors.black38,
-      );
-
-      canvas.drawCircle(
-        center,
-        radius + 1.4,
-        Paint()..color = Colors.white,
-      );
-
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()..color = playerColors[player],
-      );
-
-      canvas.drawCircle(
-        center +
-            Offset(
-              -radius * 0.28,
-              -radius * 0.32,
-            ),
-        radius * 0.25,
-        Paint()..color = Colors.white70,
-      );
     }
   }
 
+  List<Offset> _tokenOffsets(int count) {
+    if (count <= 1) {
+      return const <Offset>[Offset.zero];
+    }
+
+    if (count == 2) {
+      return const <Offset>[
+        Offset(-0.20, 0.13),
+        Offset(0.20, -0.13),
+      ];
+    }
+
+    if (count == 3) {
+      return const <Offset>[
+        Offset(-0.21, 0.15),
+        Offset(0.21, 0.15),
+        Offset(0, -0.21),
+      ];
+    }
+
+    if (count == 4) {
+      return const <Offset>[
+        Offset(-0.20, -0.20),
+        Offset(0.20, -0.20),
+        Offset(-0.20, 0.20),
+        Offset(0.20, 0.20),
+      ];
+    }
+
+    return List<Offset>.generate(count, (index) {
+      final angle =
+          -math.pi / 2 + 2 * math.pi * index / count;
+
+      return Offset(
+        math.cos(angle) * 0.21,
+        math.sin(angle) * 0.21,
+      );
+    });
+  }
+
+  void _drawSingleToken(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Color color,
+  ) {
+    canvas.drawCircle(
+      center + Offset(0, radius * 0.18),
+      radius * 1.06,
+      Paint()..color = const Color(0x44000000),
+    );
+
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()..color = Colors.white,
+    );
+
+    final tokenRect = Rect.fromCircle(
+      center: center,
+      radius: radius,
+    );
+
+    final tokenPaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-0.35, -0.45),
+        radius: 1,
+        colors: <Color>[
+          Color.lerp(color, Colors.white, 0.72)!,
+          color,
+          Color.lerp(color, Colors.black, 0.25)!,
+        ],
+        stops: const <double>[0.0, 0.32, 1.0],
+      ).createShader(tokenRect);
+
+    canvas.drawCircle(
+      center,
+      radius * 0.88,
+      tokenPaint,
+    );
+
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center +
+            Offset(
+              -radius * 0.24,
+              -radius * 0.29,
+            ),
+        width: radius * 0.60,
+        height: radius * 0.30,
+      ),
+      Paint()..color = const Color(0xB3FFFFFF),
+    );
+  }
+
+  Color _colorForPlayer(int index) {
+    const fallbackColors = <Color>[
+      Color(0xFFE53935),
+      Color(0xFF1E88E5),
+      Color(0xFF24A98A),
+      Color(0xFFF0A33B),
+    ];
+
+    // Keep the first two pieces red and blue.
+    if (index == 0) return fallbackColors[0];
+    if (index == 1) return fallbackColors[1];
+
+    if (index < playerColors.length) {
+      return playerColors[index];
+    }
+
+    return fallbackColors[index % fallbackColors.length];
+  }
+
   @override
-  bool shouldRepaint(covariant _BoardPainter oldDelegate) {
+  bool shouldRepaint(
+    covariant _BoardPainter oldDelegate,
+  ) {
     return !listEquals(
-          oldDelegate.positions,
           positions,
+          oldDelegate.positions,
         ) ||
         !listEquals(
-          oldDelegate.playerColors,
           playerColors,
+          oldDelegate.playerColors,
         );
   }
 }
