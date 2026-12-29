@@ -38,12 +38,11 @@ class _SnakeLadderPageState extends State<SnakeLadderPage> {
   };
 
   static const List<Color> _colors = [
-    Color(0xFF7957D5),
-    Color(0xFFFF8A4C),
-    Color(0xFF24A98A),
-    Color(0xFF3987D7),
-  ];
-
+  Color(0xFFE53935),
+  Color(0xFF1E88E5),
+  Color(0xFF24A98A),
+  Color(0xFF3987D7),
+];
   final Random _random = Random();
 
   int _playerCount = 2;
